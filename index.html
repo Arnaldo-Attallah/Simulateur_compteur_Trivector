@@ -17,6 +17,12 @@
   .ctl button { font: inherit; font-size: 16px; padding: 8px 18px; margin-right: 8px; border-radius: 6px; border: 1px solid #1f4e8c; cursor: pointer; }
   #b_run { background: #1f4e8c; color: #fff; } #b_reset { background: #fff; color: #1f4e8c; }
   .ctl select { font: inherit; font-size: 15px; padding: 6px; }
+  .drum { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; color: #fff; font-size: 14px; font-weight: bold; }
+  .wheels { display: flex; background: #111; padding: 4px; border-radius: 4px; border: 2px solid #888; }
+  .wheel { width: 24px; height: 34px; overflow: hidden; background: linear-gradient(#ddd, #fff 30%, #fff 70%, #ccc); margin: 0 1px; border-radius: 2px; position: relative; }
+  .wheel.last { background: linear-gradient(#e8c4c0, #fff 30%, #fff 70%, #e0b8b4); }
+  .strip { position: absolute; left: 0; width: 100%; }
+  .strip div { height: 34px; line-height: 34px; text-align: center; font: bold 22px 'Courier New', monospace; color: #111; }
   .clock { font-size: 18px; font-weight: bold; margin: 8px 0 10px; }
   table { border-collapse: collapse; width: 100%; font-size: 16px; }
   td { padding: 7px 8px; border-bottom: 1px solid #eceef1; }
@@ -33,10 +39,12 @@
   <div class="sub" id="t_sub"></div>
   <section>
     <div class="face"><div class="dials">
-      <div class="dial"><canvas id="gS" width="180" height="176"></canvas><div class="S">S (kVA)</div></div>
-      <div class="dial"><canvas id="gP" width="180" height="176"></canvas><div class="P">P (kW)</div></div>
-      <div class="dial"><canvas id="gQ" width="180" height="176"></canvas><div class="Q">Q (kvar)</div></div>
-    </div></div>
+      <div class="dial"><div class="S">S (kVA)</div><canvas id="gS" width="180" height="176"></canvas></div>
+      <div class="dial"><div class="P">P (kW)</div><canvas id="gP" width="180" height="176"></canvas></div>
+      <div class="dial"><div class="Q">Q (kvar)</div><canvas id="gQ" width="180" height="176"></canvas></div>
+    </div>
+      <div class="drum"><span id="t_reg"></span><div class="wheels" id="wheels"></div><span>kWh</span></div>
+    </div>
     <div class="ctl"><button id="b_run"></button><button id="b_reset"></button>
       <label><span id="t_speed"></span> <select id="s_speed"></select></label></div>
     <div class="clock" id="clock"></div>
@@ -60,24 +68,27 @@ const T = {
     end: "Fin du mois : lire les boulettes",
     invT: "Facture du mois, tarif M (prime de puissance et énergie seulement) [3]",
     inv: ["90 % de S max = 0,90 × S max", "Puissance à facturer = la plus grande valeur entre P max et 90 % de S max", "Prime de puissance = puissance à facturer × 18,242 $/kW", "Énergie = 210 000 premiers kWh × 6,292 ¢ + reste × 4,666 ¢", "Total des deux composantes"],
-    rows: ["S max (boulette S)", "P max (boulette P)", "FP de facturation = P max ÷ S max", "Énergie consommée (registre kWh)"],
+    reg: "Registre kWh (compteur à tambour)",
+    rows: ["S max (boulette S)", "P max (boulette P)", "FP de facturation = P max ÷ S max", "Énergie du mois (registre kWh, lecture actuelle − lecture du début du mois)"],
     notes: [
+      "L'indicateur de maximum à aiguille poussée a été inventé par l'ingénieur britannique Charles H. Merz (brevet de 1903) [6] ; le Trivector de Landis & Gyr réunit dans un même compteur les registres d'énergie et un indicateur de demande maximale [4].",
       "Ce simulateur imite un compteur électromécanique des années 1970, comme le Trivector de Landis & Gyr [4], parce que ses aiguilles montrent bien comment la puissance appelée est intégrée sur une période de 15 minutes. Les compteurs d'aujourd'hui sont électroniques : ils font le même calcul (l'énergie de la période divisée par la durée de la période) et l'affichent en chiffres, sans aiguilles [1] [5].",
       "Usine de 250 kVA, 600 V : production de 7 h à 17 h, du lundi au vendredi, à cos ϕ = 0,78 ; la nuit et la fin de semaine, 25 % de la charge à cos ϕ = 0,70.",
       "Aiguille de couleur : elle monte pendant chaque période de 15 minutes ; à la fin de la période, elle indique la puissance moyenne de la période, puis revient à zéro [1].",
       "Aiguille rouge à boulette : poussée par l'aiguille de couleur, elle reste à la plus forte valeur du mois [2].",
-      "Registre kWh : il cumule l'énergie active consommée ; la facture comprend aussi cette énergie [3].",
-      "Relève : à la fin du mois, on lit les boulettes et le registre kWh, puis on remet les boulettes à zéro."
+      "Registre kWh (compteur à tambour) : ses huit roues cumulent l'énergie active d'un mois à l'autre, jusqu'à 99 999 999 kWh ; la roue de droite tourne sans arrêt. L'énergie du mois est la différence entre deux lectures ; la facture comprend aussi cette énergie [3].",
+      "Relève : à la fin du mois, on lit les boulettes et le registre kWh, puis on remet les boulettes à zéro ; le registre kWh, lui, continue de tourner. Démarrer après la fin du mois commence un nouveau mois."
     ],
     refsT: "Références",
     refs: [
       ["Schneider Electric. PM3200 User Manual, « Demand calculation methods » : la demande est l'énergie accumulée pendant une période, divisée par la durée de la période.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
-      ["Brevet US 1 608 278, Demand meter : indicateur de maximum à friction poussé par un taquet remis à zéro à chaque intervalle (type Merz).", "https://patents.google.com/patent/US1608278"],
+      ["Brevet US 1 608 278 (C. I. Hall, General Electric, 1926), Demand meter : perfectionnement de l'indicateur de maximum de type Merz (brevet US 722 030, C. H. Merz, 1903), dont l'aiguille, retenue par friction, est poussée par un taquet remis à zéro à chaque intervalle.", "https://patents.google.com/patent/US1608278"],
       ["Hydro-Québec. Tarifs d'électricité en vigueur le 1er avril 2026, art. 4.2 (tarif M) : prime de puissance de 18,242 $/kW ; énergie à 6,292 ¢/kWh pour les 210 000 premiers kWh et 4,666 ¢/kWh pour le reste.", "https://www.hydroquebec.com/data/documents-donnees/pdf/tarifs-electricite.pdf"],
       ["Science Museum Group. Landis and Gyr « Trivector » three-phase industrial supply metering unit, 1981 (registres kWh, kVAh et kvarh, et demande maximale cumulative en kVA).", "https://collection.sciencemuseumgroup.org.uk/search/object_type/metering-unit"],
-      ["Mesures Canada. Avis d'approbation AE-0621, compteur électronique polyphasé d'énergie et de maximum.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"]
+      ["Mesures Canada. Avis d'approbation AE-0621, compteur électronique polyphasé d'énergie et de maximum.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"],
+      ["Brevet US 722 030 (C. H. Merz, Westminster, Londres, 1903), Apparatus for measuring and indicating electricity-supply.", "https://patents.google.com/patent/US722030"]
     ],
-    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retraité), M.Sc. (INRS Énergie) — Tous droits réservés. Reproduction interdite sans autorisation écrite de l'auteur.<br>Toronto, 26 novembre 2026"
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retraité), M.Sc. (INRS Énergie) — Tous droits réservés. Reproduction interdite sans autorisation écrite de l'auteur.<br>Toronto, 27 novembre 2026"
   },
   en: {
     title: "Trivector meter and invoice simulator",
@@ -88,24 +99,27 @@ const T = {
     end: "End of the month: read the beads",
     invT: "Invoice of the month, Rate M (demand charge and energy only) [3]",
     inv: ["90 % of S max = 0.90 × S max", "Billing demand = the greater of P max and 90 % of S max", "Demand charge = billing demand × $18.242/kW", "Energy = first 210,000 kWh × 6.292¢ + rest × 4.666¢", "Total of the two components"],
-    rows: ["S max (S bead)", "P max (P bead)", "Billing PF = P max ÷ S max", "Energy consumed (kWh register)"],
+    reg: "kWh register (drum counter)",
+    rows: ["S max (S bead)", "P max (P bead)", "Billing PF = P max ÷ S max", "Energy of the month (kWh register, current reading − reading at the start of the month)"],
     notes: [
+      "The maximum indicator with a pushed needle was invented by the British engineer Charles H. Merz (1903 patent) [6]; the Landis & Gyr Trivector combines in one meter the energy registers and a maximum demand indicator [4].",
       "This simulator imitates an electromechanical meter of the 1970s, such as the Landis & Gyr Trivector [4], because its needles show clearly how demand is integrated over a 15-minute period. Today's meters are electronic: they perform the same calculation (the energy of the period divided by the length of the period) and display it as digits, without needles [1] [5].",
       "250 kVA plant, 600 V: production from 7 a.m. to 5 p.m., Monday to Friday, at cos ϕ = 0.78; at night and on weekends, 25 % of the load at cos ϕ = 0.70.",
       "Coloured needle: it rises during each 15-minute period; at the end of the period it shows the period's average power, then returns to zero [1].",
       "Red bead needle: pushed by the coloured needle, it stays at the highest value of the month [2].",
-      "kWh register: it totals the active energy consumed; the invoice also includes this energy [3].",
-      "Meter reading: at the end of the month, the beads and the kWh register are read, then the beads are reset."
+      "kWh register (drum counter): its eight wheels total the active energy from month to month, up to 99,999,999 kWh; the right-hand wheel turns continuously. The energy of the month is the difference between two readings; the invoice also includes this energy [3].",
+      "Meter reading: at the end of the month, the beads and the kWh register are read, then the beads are reset; the kWh register keeps turning. Start after the end of the month begins a new month."
     ],
     refsT: "References",
     refs: [
       ["Schneider Electric. PM3200 User Manual, \"Demand calculation methods\": demand is the energy accumulated during a period divided by the length of the period.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
-      ["US Patent 1,608,278, Demand meter: friction maximum indicator pushed by a dog reset at each interval (Merz type).", "https://patents.google.com/patent/US1608278"],
+      ["US Patent 1,608,278 (C. I. Hall, General Electric, 1926), Demand meter: improvement of the Merz-type maximum indicator (US Patent 722,030, C. H. Merz, 1903), whose needle, held by friction, is pushed by a dog reset at each interval.", "https://patents.google.com/patent/US1608278"],
       ["Hydro-Québec. Electricity Rates effective April 1, 2026 (official publications page), sec. 4.2 (Rate M): demand charge of $18.242/kW; energy at 6.292¢/kWh for the first 210,000 kWh and 4.666¢/kWh for the rest.", "https://pannes.hydroquebec.com/documents-data/official-publications/electricity-rates-conditions-electricity-service.html"],
       ["Science Museum Group. Landis and Gyr \"Trivector\" three-phase industrial supply metering unit, 1981 (kWh, kVAh and kvarh registers, and cumulative maximum demand in kVA).", "https://collection.sciencemuseumgroup.org.uk/search/object_type/metering-unit"],
-      ["Measurement Canada. Notice of Approval AE-0621, electronic polyphase energy and demand meter.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"]
+      ["Measurement Canada. Notice of Approval AE-0621, electronic polyphase energy and demand meter.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"],
+      ["US Patent 722,030 (C. H. Merz, Westminster, London, 1903), Apparatus for measuring and indicating electricity-supply.", "https://patents.google.com/patent/US722030"]
     ],
-    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retired), M.Sc. (INRS Énergie) — All rights reserved. No reproduction without the author's written permission.<br>Toronto, November 26, 2026"
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retired), M.Sc. (INRS Énergie) — All rights reserved. No reproduction without the author's written permission.<br>Toronto, November 27, 2026"
   }
 };
 const L = T[LANG], LOC = LANG === "fr" ? "fr-CA" : "en-CA";
@@ -131,7 +145,7 @@ const P = new Float64Array(NB), Q = new Float64Array(NB);
 })();
 
 /* animation: time t in periods (fractional) */
-let t = 0, running = false;
+let t = 0, running = false, Ebase = 0, Enow = 0;   // Ebase: register reading at the start of the month
 const RATE = [1 / 900, 60 / 900, 96];   // periods per second: real time; 1 s = 1 min; 1 s = 1 day
 function dial(id, needle, bead, color) {
   const c = $(id), g = c.getContext("2d"), cx = 90, cy = 92, r = 70;
@@ -152,14 +166,37 @@ function dial(id, needle, bead, color) {
   hand(bead, "#b3261e", 2, true); hand(needle, color, 3, false);
   g.fillStyle = "#222"; g.beginPath(); g.arc(cx, cy, 5, 0, 2 * Math.PI); g.fill();
 }
+const NW = 8;
+function buildDrum() {
+  let h = "";
+  for (let i = 0; i < NW; i++) {
+    let strip = ""; for (let d = 0; d <= 10; d++) strip += `<div>${d % 10}</div>`;
+    h += `<div class="wheel${i === NW - 1 ? " last" : ""}"><div class="strip" id="w${i}">${strip}</div></div>`;
+  }
+  $("wheels").innerHTML = h;
+}
+function drum(kwh) {   // odometer: each wheel turns over when the wheel to its right passes from 9 to 0
+  kwh = Math.min(kwh, 99999999.999);
+  kwh = Math.floor(kwh); let carry = 0;   // whole kWh: the drum shows the same reading as the table
+  for (let i = NW - 1; i >= 0; i--) {
+    const place = Math.pow(10, NW - 1 - i), digit = Math.floor(kwh / place) % 10;
+    const pos = digit + (i === NW - 1 ? carry : carry);
+    $("w" + i).style.top = (-pos * 34) + "px";
+    carry = (digit === 9) ? carry : 0;   // the next wheel turns only while this one goes from 9 to 0
+  }
+}
 function render() {
   const done = Math.min(NB, Math.floor(t)), cur = Math.min(done, NB - 1), frac = done >= NB ? 0 : t - done;
   let mP = 0, mQ = 0, mS = 0, E = 0;
   for (let b = 0; b < done; b++) { mP = Math.max(mP, P[b]); mQ = Math.max(mQ, Q[b]); mS = Math.max(mS, Math.hypot(P[b], Q[b])); E += P[b] / 4; }
   E += P[cur] * frac / 4;   // kWh = kW × 0.25 h per period
-  dial("gS", Math.hypot(P[cur], Q[cur]) * frac, mS, "#1e7b34");
-  dial("gP", P[cur] * frac, mP, "#1f5fbf");
-  dial("gQ", Q[cur] * frac, mQ, "#c8640a");
+  Enow = E; drum(Ebase + E);
+  // the coloured needle pushes the bead: the bead never falls below the needle
+  const nS = Math.hypot(P[cur], Q[cur]) * frac, nP = P[cur] * frac, nQ = Q[cur] * frac;
+  mS = Math.max(mS, nS); mP = Math.max(mP, nP); mQ = Math.max(mQ, nQ);
+  dial("gS", nS, mS, "#1e7b34");
+  dial("gP", nP, mP, "#1f5fbf");
+  dial("gQ", nQ, mQ, "#c8640a");
   if (done >= NB) $("clock").textContent = L.end;
   else { const d = Math.floor(t / 96), m = Math.floor((t % 96) * 15);
     const sec = Math.floor((t % 96) * 900) % 60;
@@ -186,6 +223,7 @@ function loop(ts) {
   }
   last = ts; requestAnimationFrame(loop);
 }
+buildDrum(); $("t_reg").textContent = L.reg;
 document.title = L.title; $("t_title").textContent = L.title; $("t_inv").textContent = L.invT; $("t_sub").textContent = L.sub;
 $("notes").innerHTML = L.notes.map(s => `<li>${s}</li>`).join("");
 $("t_refs").textContent = L.refsT;
@@ -194,8 +232,8 @@ $("foot").innerHTML = L.foot;
 $("b_run").textContent = L.run; $("b_reset").textContent = L.reset;
 $("t_speed").textContent = L.speed;
 $("s_speed").innerHTML = L.speeds.map((v, i) => `<option value="${i}"${i === 1 ? " selected" : ""}>${v}</option>`).join("");
-$("b_run").onclick = () => { if (t >= NB) t = 0; running = !running; $("b_run").textContent = running ? L.pause : L.run; };
-$("b_reset").onclick = () => { t = 0; running = false; $("b_run").textContent = L.run; render(); };
+$("b_run").onclick = () => { if (t >= NB) { Ebase += Enow; t = 0; } running = !running; $("b_run").textContent = running ? L.pause : L.run; };
+$("b_reset").onclick = () => { Ebase += Enow; t = 0; running = false; $("b_run").textContent = L.run; render(); };
 render(); requestAnimationFrame(loop);
 </script>
 </body>
