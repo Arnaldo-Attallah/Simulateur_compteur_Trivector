@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivector meter and invoice simulator</title>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1d1d1f; background: #f6f7f9; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px; }
+  h1 { font-size: 21px; margin: 0 0 2px; }
+  .sub { color: #5f6368; font-style: italic; margin-bottom: 14px; }
+  section { background: #fff; border: 1px solid #d9dce1; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .face { background: #2b2f36; border-radius: 14px; padding: 12px; }
+  .dials { display: flex; justify-content: space-around; background: #eef0f2; border-radius: 8px; padding: 8px; }
+  .dial { text-align: center; font-size: 15px; font-weight: bold; }
+  .ctl { margin: 12px 0 4px; }
+  .ctl button { font: inherit; font-size: 16px; padding: 8px 18px; margin-right: 8px; border-radius: 6px; border: 1px solid #1f4e8c; cursor: pointer; }
+  #b_run { background: #1f4e8c; color: #fff; } #b_reset { background: #fff; color: #1f4e8c; }
+  .ctl select { font: inherit; font-size: 15px; padding: 6px; }
+  .clock { font-size: 18px; font-weight: bold; margin: 8px 0 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  td { padding: 7px 8px; border-bottom: 1px solid #eceef1; }
+  td.num { text-align: right; white-space: nowrap; }
+  ul { font-size: 14px; color: #3c4043; padding-left: 20px; }
+  ol { font-size: 13px; padding-left: 22px; } ol a { word-break: break-all; }
+  footer { font-size: 13px; color: #5f6368; }
+  .S { color: #1e7b34; } .P { color: #1f5fbf; } .Q { color: #c8640a; } .R { color: #b3261e; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="t_title"></h1>
+  <div class="sub" id="t_sub"></div>
+  <section>
+    <div class="face"><div class="dials">
+      <div class="dial"><canvas id="gS" width="180" height="176"></canvas><div class="S">S (kVA)</div></div>
+      <div class="dial"><canvas id="gP" width="180" height="176"></canvas><div class="P">P (kW)</div></div>
+      <div class="dial"><canvas id="gQ" width="180" height="176"></canvas><div class="Q">Q (kvar)</div></div>
+    </div></div>
+    <div class="ctl"><button id="b_run"></button><button id="b_reset"></button>
+      <label><span id="t_speed"></span> <select id="s_speed"></select></label></div>
+    <div class="clock" id="clock"></div>
+    <table id="tab"></table>
+    <h3 id="t_inv" style="font-size:16px;margin:16px 0 4px"></h3>
+    <table id="inv"></table>
+    <ul id="notes"></ul>
+  </section>
+  <section><b id="t_refs"></b><ol id="refs"></ol></section>
+  <footer id="foot"></footer>
+</main>
+<script>
+const LANG = "en";
+const T = {
+  fr: {
+    title: "Simulateur du compteur Trivector et de la facture",
+    sub: "Du calcul au chantier — Cours 2 : Un mauvais facteur de puissance se paie",
+    run: "Démarrer", pause: "Pause", reset: "Relève (remise à zéro)",
+    speed: "Vitesse :", speeds: ["Temps réel (1 s = 1 s)", "1 s = 1 min", "Très vite (1 s = 1 jour)"],
+    day: "Jour", days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+    end: "Fin du mois : lire les boulettes",
+    invT: "Facture du mois, tarif M (prime de puissance et énergie seulement) [3]",
+    inv: ["90 % de S max = 0,90 × S max", "Puissance à facturer = la plus grande valeur entre P max et 90 % de S max", "Prime de puissance = puissance à facturer × 18,242 $/kW", "Énergie = 210 000 premiers kWh × 6,292 ¢ + reste × 4,666 ¢", "Total des deux composantes"],
+    rows: ["S max (boulette S)", "P max (boulette P)", "FP de facturation = P max ÷ S max", "Énergie consommée (registre kWh)"],
+    notes: [
+      "Ce simulateur imite un compteur électromécanique des années 1970, comme le Trivector de Landis & Gyr [4], parce que ses aiguilles montrent bien comment la puissance appelée est intégrée sur une période de 15 minutes. Les compteurs d'aujourd'hui sont électroniques : ils font le même calcul (l'énergie de la période divisée par la durée de la période) et l'affichent en chiffres, sans aiguilles [1] [5].",
+      "Usine de 250 kVA, 600 V : production de 7 h à 17 h, du lundi au vendredi, à cos ϕ = 0,78 ; la nuit et la fin de semaine, 25 % de la charge à cos ϕ = 0,70.",
+      "Aiguille de couleur : elle monte pendant chaque période de 15 minutes ; à la fin de la période, elle indique la puissance moyenne de la période, puis revient à zéro [1].",
+      "Aiguille rouge à boulette : poussée par l'aiguille de couleur, elle reste à la plus forte valeur du mois [2].",
+      "Registre kWh : il cumule l'énergie active consommée ; la facture comprend aussi cette énergie [3].",
+      "Relève : à la fin du mois, on lit les boulettes et le registre kWh, puis on remet les boulettes à zéro."
+    ],
+    refsT: "Références",
+    refs: [
+      ["Schneider Electric. PM3200 User Manual, « Demand calculation methods » : la demande est l'énergie accumulée pendant une période, divisée par la durée de la période.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
+      ["Brevet US 1 608 278, Demand meter : indicateur de maximum à friction poussé par un taquet remis à zéro à chaque intervalle (type Merz).", "https://patents.google.com/patent/US1608278"],
+      ["Hydro-Québec. Tarifs d'électricité en vigueur le 1er avril 2026, art. 4.2 (tarif M) : prime de puissance de 18,242 $/kW ; énergie à 6,292 ¢/kWh pour les 210 000 premiers kWh et 4,666 ¢/kWh pour le reste.", "https://www.hydroquebec.com/data/documents-donnees/pdf/tarifs-electricite.pdf"],
+      ["Science Museum Group. Landis and Gyr « Trivector » three-phase industrial supply metering unit, 1981 (registres kWh, kVAh et kvarh, et demande maximale cumulative en kVA).", "https://collection.sciencemuseumgroup.org.uk/search/object_type/metering-unit"],
+      ["Mesures Canada. Avis d'approbation AE-0621, compteur électronique polyphasé d'énergie et de maximum.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"]
+    ],
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retraité), M.Sc. (INRS Énergie) — Tous droits réservés. Reproduction interdite sans autorisation écrite de l'auteur.<br>Toronto, 26 novembre 2026"
+  },
+  en: {
+    title: "Trivector meter and invoice simulator",
+    sub: "From Calculation to the Job Site — Course 2: A Poor Power Factor Costs Money",
+    run: "Start", pause: "Pause", reset: "Meter reading (reset)",
+    speed: "Speed:", speeds: ["Real time (1 s = 1 s)", "1 s = 1 min", "Very fast (1 s = 1 day)"],
+    day: "Day", days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    end: "End of the month: read the beads",
+    invT: "Invoice of the month, Rate M (demand charge and energy only) [3]",
+    inv: ["90 % of S max = 0.90 × S max", "Billing demand = the greater of P max and 90 % of S max", "Demand charge = billing demand × $18.242/kW", "Energy = first 210,000 kWh × 6.292¢ + rest × 4.666¢", "Total of the two components"],
+    rows: ["S max (S bead)", "P max (P bead)", "Billing PF = P max ÷ S max", "Energy consumed (kWh register)"],
+    notes: [
+      "This simulator imitates an electromechanical meter of the 1970s, such as the Landis & Gyr Trivector [4], because its needles show clearly how demand is integrated over a 15-minute period. Today's meters are electronic: they perform the same calculation (the energy of the period divided by the length of the period) and display it as digits, without needles [1] [5].",
+      "250 kVA plant, 600 V: production from 7 a.m. to 5 p.m., Monday to Friday, at cos ϕ = 0.78; at night and on weekends, 25 % of the load at cos ϕ = 0.70.",
+      "Coloured needle: it rises during each 15-minute period; at the end of the period it shows the period's average power, then returns to zero [1].",
+      "Red bead needle: pushed by the coloured needle, it stays at the highest value of the month [2].",
+      "kWh register: it totals the active energy consumed; the invoice also includes this energy [3].",
+      "Meter reading: at the end of the month, the beads and the kWh register are read, then the beads are reset."
+    ],
+    refsT: "References",
+    refs: [
+      ["Schneider Electric. PM3200 User Manual, \"Demand calculation methods\": demand is the energy accumulated during a period divided by the length of the period.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
+      ["US Patent 1,608,278, Demand meter: friction maximum indicator pushed by a dog reset at each interval (Merz type).", "https://patents.google.com/patent/US1608278"],
+      ["Hydro-Québec. Electricity Rates effective April 1, 2026 (official publications page), sec. 4.2 (Rate M): demand charge of $18.242/kW; energy at 6.292¢/kWh for the first 210,000 kWh and 4.666¢/kWh for the rest.", "https://pannes.hydroquebec.com/documents-data/official-publications/electricity-rates-conditions-electricity-service.html"],
+      ["Science Museum Group. Landis and Gyr \"Trivector\" three-phase industrial supply metering unit, 1981 (kWh, kVAh and kvarh registers, and cumulative maximum demand in kVA).", "https://collection.sciencemuseumgroup.org.uk/search/object_type/metering-unit"],
+      ["Measurement Canada. Notice of Approval AE-0621, electronic polyphase energy and demand meter.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"]
+    ],
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retired), M.Sc. (INRS Énergie) — All rights reserved. No reproduction without the author's written permission.<br>Toronto, November 26, 2026"
+  }
+};
+const L = T[LANG], LOC = LANG === "fr" ? "fr-CA" : "en-CA";
+const fmt = (v, d = 0) => v.toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = id => document.getElementById(id);
+
+/* the plant: one value per 15-minute period, 30 days */
+const NB = 30 * 96, KVA = 250, VMAX = 300;
+const work = b => { const d = Math.floor(b / 96) % 7, h = (b % 96) / 4; return d < 5 && h >= 7 && h < 17; };
+const P = new Float64Array(NB), Q = new Float64Array(NB);
+(function build() {
+  let seed = 1; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const tD = Math.tan(Math.acos(0.78)), tN = Math.tan(Math.acos(0.70));
+  let smax = 0;
+  for (let b = 0; b < NB; b++) {
+    const h = (b % 96) / 4;
+    P[b] = work(b) ? (h >= 12 && h < 12.5 ? 0.6 : 1) * (0.88 + 0.12 * rnd()) : 0.25 * (0.9 + 0.1 * rnd());
+    Q[b] = P[b] * (work(b) ? tD : tN);
+    smax = Math.max(smax, Math.hypot(P[b], Q[b]));
+  }
+  const k = KVA / smax;
+  for (let b = 0; b < NB; b++) { P[b] *= k; Q[b] *= k; }
+})();
+
+/* animation: time t in periods (fractional) */
+let t = 0, running = false;
+const RATE = [1 / 900, 60 / 900, 96];   // periods per second: real time; 1 s = 1 min; 1 s = 1 day
+function dial(id, needle, bead, color) {
+  const c = $(id), g = c.getContext("2d"), cx = 90, cy = 92, r = 70;
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(cx, cy, r + 6, 0, 2 * Math.PI); g.fill();
+  const ang = v => Math.PI * 0.75 + Math.min(1, Math.max(0, v / VMAX)) * Math.PI * 1.5;
+  g.strokeStyle = "#333"; g.fillStyle = "#333"; g.font = "11px Arial"; g.textAlign = "center";
+  for (let i = 0; i <= 6; i++) {
+    const a = ang(50 * i);
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 8), cy + Math.sin(a) * (r - 8)); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke();
+    g.fillText(fmt(50 * i), cx + Math.cos(a) * (r - 20), cy + Math.sin(a) * (r - 20) + 4);
+  }
+  const hand = (v, col, w, ball) => {
+    const a = ang(v); g.strokeStyle = col; g.lineWidth = w;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.stroke(); g.lineWidth = 1;
+    if (ball) { g.fillStyle = col; g.beginPath(); g.arc(cx + Math.cos(a) * (r - 15), cy + Math.sin(a) * (r - 15), 6, 0, 2 * Math.PI); g.fill(); }
+  };
+  hand(bead, "#b3261e", 2, true); hand(needle, color, 3, false);
+  g.fillStyle = "#222"; g.beginPath(); g.arc(cx, cy, 5, 0, 2 * Math.PI); g.fill();
+}
+function render() {
+  const done = Math.min(NB, Math.floor(t)), cur = Math.min(done, NB - 1), frac = done >= NB ? 0 : t - done;
+  let mP = 0, mQ = 0, mS = 0, E = 0;
+  for (let b = 0; b < done; b++) { mP = Math.max(mP, P[b]); mQ = Math.max(mQ, Q[b]); mS = Math.max(mS, Math.hypot(P[b], Q[b])); E += P[b] / 4; }
+  E += P[cur] * frac / 4;   // kWh = kW × 0.25 h per period
+  dial("gS", Math.hypot(P[cur], Q[cur]) * frac, mS, "#1e7b34");
+  dial("gP", P[cur] * frac, mP, "#1f5fbf");
+  dial("gQ", Q[cur] * frac, mQ, "#c8640a");
+  if (done >= NB) $("clock").textContent = L.end;
+  else { const d = Math.floor(t / 96), m = Math.floor((t % 96) * 15);
+    const sec = Math.floor((t % 96) * 900) % 60;
+    $("clock").textContent = `${L.day} ${d + 1} — ${L.days[d % 7]} ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:${String(sec).padStart(2, "0")}`; }
+  const r2 = v => Math.round(v * 100) / 100;
+  $("tab").innerHTML =
+    `<tr><td class="S">${L.rows[0]}</td><td class="num S">${fmt(mS, 2)} kVA</td></tr>` +
+    `<tr><td class="P">${L.rows[1]}</td><td class="num P">${fmt(mP, 2)} kW</td></tr>` +
+    `<tr><td><b>${L.rows[2]}</b></td><td class="num"><b>${mS > 0 ? fmt(r2(mP) / r2(mS), 3) : "—"}</b></td></tr>` +
+    `<tr><td>${L.rows[3]}</td><td class="num">${fmt(Math.floor(E))} kWh</td></tr>`;
+  const S2 = r2(mS), P2 = r2(mP), kWh = Math.floor(E), s90 = r2(0.9 * S2), billed = Math.max(P2, s90);
+  const dem = r2(billed * 18.242), en = r2(Math.min(kWh, 210000) * 0.06292) + r2(Math.max(0, kWh - 210000) * 0.04666);
+  const money = v => LANG === "fr" ? fmt(v, 2) + " $" : "$" + fmt(v, 2);
+  $("inv").innerHTML = [[L.inv[0], fmt(s90, 2) + " kW"], [L.inv[1], fmt(billed, 2) + " kW"], [L.inv[2], money(dem)], [L.inv[3], money(en)], [`<b>${L.inv[4]}</b>`, `<b>${money(r2(dem + en))}</b>`]]
+    .map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td></tr>`).join("");
+}
+let last = 0;
+function loop(ts) {
+  if (running) {
+    const dt = Math.min(0.1, (ts - (last || ts)) / 1000);
+    t += dt * RATE[+$("s_speed").value];   // t is in 15-minute periods
+    if (t >= NB) { t = NB; running = false; $("b_run").textContent = L.run; }
+    render();
+  }
+  last = ts; requestAnimationFrame(loop);
+}
+document.title = L.title; $("t_title").textContent = L.title; $("t_inv").textContent = L.invT; $("t_sub").textContent = L.sub;
+$("notes").innerHTML = L.notes.map(s => `<li>${s}</li>`).join("");
+$("t_refs").textContent = L.refsT;
+$("refs").innerHTML = L.refs.map(r => `<li>${r[0]}<br><a href="${r[1]}" target="_blank" rel="noopener">${r[1]}</a></li>`).join("");
+$("foot").innerHTML = L.foot;
+$("b_run").textContent = L.run; $("b_reset").textContent = L.reset;
+$("t_speed").textContent = L.speed;
+$("s_speed").innerHTML = L.speeds.map((v, i) => `<option value="${i}"${i === 1 ? " selected" : ""}>${v}</option>`).join("");
+$("b_run").onclick = () => { if (t >= NB) t = 0; running = !running; $("b_run").textContent = running ? L.pause : L.run; };
+$("b_reset").onclick = () => { t = 0; running = false; $("b_run").textContent = L.run; render(); };
+render(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
