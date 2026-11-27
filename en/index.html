@@ -69,7 +69,7 @@ const T = {
     invT: "Facture du mois, tarif M (prime de puissance et énergie seulement) [3]",
     inv: ["90 % de S max = 0,90 × S max", "Puissance à facturer = la plus grande valeur entre P max et 90 % de S max", "Prime de puissance = puissance à facturer × 18,242 $/kW", "Énergie = 210 000 premiers kWh × 6,292 ¢ + reste × 4,666 ¢", "Total des deux composantes"],
     reg: "Registre kWh (compteur à tambour)",
-    rows: ["S max (boulette S)", "P max (boulette P)", "FP de facturation = P max ÷ S max", "Énergie du mois (registre kWh, lecture actuelle − lecture du début du mois)"],
+    rows: ["S max (boulette S)", "P max (boulette P)", "FP de facturation = P max / S max", "Énergie du mois (registre kWh, lecture actuelle − lecture du début du mois)"],
     notes: [
       "L'indicateur de maximum à aiguille poussée a été inventé par l'ingénieur britannique Charles H. Merz (brevet de 1903) [6] ; le Trivector de Landis & Gyr réunit dans un même compteur les registres d'énergie et un indicateur de demande maximale [4].",
       "Ce simulateur imite un compteur électromécanique des années 1970, comme le Trivector de Landis & Gyr [4], parce que ses aiguilles montrent bien comment la puissance appelée est intégrée sur une période de 15 minutes. Les compteurs d'aujourd'hui sont électroniques : ils font le même calcul (l'énergie de la période divisée par la durée de la période) et l'affichent en chiffres, sans aiguilles [1] [5].",
@@ -100,7 +100,7 @@ const T = {
     invT: "Invoice of the month, Rate M (demand charge and energy only) [3]",
     inv: ["90 % of S max = 0.90 × S max", "Billing demand = the greater of P max and 90 % of S max", "Demand charge = billing demand × $18.242/kW", "Energy = first 210,000 kWh × 6.292¢ + rest × 4.666¢", "Total of the two components"],
     reg: "kWh register (drum counter)",
-    rows: ["S max (S bead)", "P max (P bead)", "Billing PF = P max ÷ S max", "Energy of the month (kWh register, current reading − reading at the start of the month)"],
+    rows: ["S max (S bead)", "P max (P bead)", "Billing PF = P max / S max", "Energy of the month (kWh register, current reading − reading at the start of the month)"],
     notes: [
       "The maximum indicator with a pushed needle was invented by the British engineer Charles H. Merz (1903 patent) [6]; the Landis & Gyr Trivector combines in one meter the energy registers and a maximum demand indicator [4].",
       "This simulator imitates an electromechanical meter of the 1970s, such as the Landis & Gyr Trivector [4], because its needles show clearly how demand is integrated over a 15-minute period. Today's meters are electronic: they perform the same calculation (the energy of the period divided by the length of the period) and display it as digits, without needles [1] [5].",
