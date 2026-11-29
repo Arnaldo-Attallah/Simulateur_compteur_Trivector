@@ -71,24 +71,24 @@ const T = {
     reg: "Registre kWh (compteur à tambour)",
     rows: ["S max (boulette S)", "P max (boulette P)", "FP de facturation = P max / S max", "Énergie du mois (registre kWh, lecture actuelle − lecture du début du mois)"],
     notes: [
-      "L'indicateur de maximum à aiguille poussée a été inventé par l'ingénieur britannique Charles H. Merz (brevet de 1903) [6] ; le Trivector de Landis & Gyr réunit dans un même compteur les registres d'énergie et un indicateur de demande maximale [4].",
-      "Ce simulateur imite un compteur électromécanique des années 1970, comme le Trivector de Landis & Gyr [4], parce que ses aiguilles montrent bien comment la puissance appelée est intégrée sur une période de 15 minutes. Les compteurs d'aujourd'hui sont électroniques : ils font le même calcul (l'énergie de la période divisée par la durée de la période) et l'affichent en chiffres, sans aiguilles [1] [5].",
+      "L'ingénieur britannique Charles H. Merz a breveté en 1903 un indicateur de maximum à aiguille poussée [6]. Le Trivector de Landis & Gyr avait des registres de kWh, de kVAh et de kvarh, et un indicateur de demande maximale en kVA [4].",
+      "Ce simulateur imite un compteur électromécanique des années 1970 et 1980, comme le Trivector de Landis & Gyr [4], parce que ses aiguilles montrent bien comment la puissance appelée est intégrée sur une période de 15 minutes. Les compteurs d'aujourd'hui sont électroniques : ils font le même calcul (l'énergie de la période divisée par la durée de la période) et l'affichent en chiffres, sans aiguilles. Selon leur réglage, ils calculent la puissance appelée sur des périodes fixes, comme le tarif d'Hydro-Québec et ce simulateur, ou sur des périodes glissantes [1] [5].",
       "Usine de 250 kVA, 600 V : production de 7 h à 17 h, du lundi au vendredi, à cos ϕ = 0,78 ; la nuit et la fin de semaine, 25 % de la charge à cos ϕ = 0,70.",
       "Aiguille de couleur : elle monte pendant chaque période de 15 minutes ; à la fin de la période, elle indique la puissance moyenne de la période, puis revient à zéro [1].",
       "Aiguille rouge à boulette : poussée par l'aiguille de couleur, elle reste à la plus forte valeur du mois [2].",
-      "Registre kWh (compteur à tambour) : ses huit roues cumulent l'énergie active d'un mois à l'autre, jusqu'à 99 999 999 kWh ; la roue de droite tourne sans arrêt. L'énergie du mois est la différence entre deux lectures ; la facture comprend aussi cette énergie [3].",
+      "Registre kWh (compteur à tambour) : ses huit roues cumulent l'énergie active d'un mois à l'autre, jusqu'à 99 999 999 kWh ; il avance d'un kWh entier à la fois. L'énergie du mois est la différence entre deux lectures ; la facture comprend aussi cette énergie [3].",
       "Relève : à la fin du mois, on lit les boulettes et le registre kWh, puis on remet les boulettes à zéro ; le registre kWh, lui, continue de tourner. Démarrer après la fin du mois commence un nouveau mois."
     ],
     refsT: "Références",
     refs: [
-      ["Schneider Electric. PM3200 User Manual, « Demand calculation methods » : la demande est l'énergie accumulée pendant une période, divisée par la durée de la période.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
+      ["Schneider Electric. PM3200 User Manual, « Demand calculation methods » : la puissance appelée est l'énergie accumulée pendant une période, divisée par la durée de cette période ; calcul par périodes fixes ou glissantes.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
       ["Brevet US 1 608 278 (C. I. Hall, General Electric, 1926), Demand meter : perfectionnement de l'indicateur de maximum de type Merz (brevet US 722 030, C. H. Merz, 1903), dont l'aiguille, retenue par friction, est poussée par un taquet remis à zéro à chaque intervalle.", "https://patents.google.com/patent/US1608278"],
       ["Hydro-Québec. Tarifs d'électricité en vigueur le 1er avril 2026, art. 4.2 (tarif M) : prime de puissance de 18,242 $/kW ; énergie à 6,292 ¢/kWh pour les 210 000 premiers kWh et 4,666 ¢/kWh pour le reste.", "https://www.hydroquebec.com/data/documents-donnees/pdf/tarifs-electricite.pdf"],
-      ["Science Museum Group. Landis and Gyr « Trivector » three-phase industrial supply metering unit, 1981 (registres kWh, kVAh et kvarh, et demande maximale cumulative en kVA).", "https://collection.sciencemuseumgroup.org.uk/search/object_type/metering-unit"],
-      ["Mesures Canada. Avis d'approbation AE-0621, compteur électronique polyphasé d'énergie et de maximum.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"],
+      ["Science Museum Group. Landis and Gyr « Trivector » three-phase industrial supply metering unit, 1981 (registres kWh, kVAh et kvarh, et demande maximale cumulative en kVA).", "https://collection.sciencemuseumgroup.org.uk/objects/co37474/landis-and-gyr-trivector-three-phase-industrial-supply-metering-unit"],
+      ["Mesures Canada. Avis d'approbation AE-0621 (rév. 6), compteur électronique polyphasé d'énergie et de maximum (à tarif horaire), série Vectron de Schlumberger : énergie en kWh, kVAh et kvarh, et maximum en kW, kVA et kvar.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"],
       ["Brevet US 722 030 (C. H. Merz, Westminster, Londres, 1903), Apparatus for measuring and indicating electricity-supply.", "https://patents.google.com/patent/US722030"]
     ],
-    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retraité), M.Sc. (INRS Énergie) — Tous droits réservés. Reproduction interdite sans autorisation écrite de l'auteur.<br>Toronto, 27 novembre 2026"
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retraité), M.Sc. (INRS Énergie) — Tous droits réservés. Reproduction interdite sans autorisation écrite de l'auteur.<br>Toronto, 28 novembre 2026"
   },
   en: {
     title: "Trivector meter and invoice simulator",
@@ -102,24 +102,24 @@ const T = {
     reg: "kWh register (drum counter)",
     rows: ["S max (S bead)", "P max (P bead)", "Billing PF = P max / S max", "Energy of the month (kWh register, current reading − reading at the start of the month)"],
     notes: [
-      "The maximum indicator with a pushed needle was invented by the British engineer Charles H. Merz (1903 patent) [6]; the Landis & Gyr Trivector combines in one meter the energy registers and a maximum demand indicator [4].",
-      "This simulator imitates an electromechanical meter of the 1970s, such as the Landis & Gyr Trivector [4], because its needles show clearly how demand is integrated over a 15-minute period. Today's meters are electronic: they perform the same calculation (the energy of the period divided by the length of the period) and display it as digits, without needles [1] [5].",
+      "The British engineer Charles H. Merz patented in 1903 a maximum-demand indicator with a pushed needle [6]. The Landis & Gyr Trivector had kWh, kVAh and kvarh registers, and a maximum-demand indicator in kVA [4].",
+      "This simulator imitates an electromechanical meter of the 1970s and 1980s, such as the Landis & Gyr Trivector [4], because its needles show clearly how demand is integrated over a 15-minute period. Today's meters are electronic: they perform the same calculation (the energy of the period divided by the length of the period) and display it as digits, without needles. Depending on their setting, they calculate demand over fixed periods, like the Hydro-Québec Rates and this simulator, or over sliding periods [1] [5].",
       "250 kVA plant, 600 V: production from 7 a.m. to 5 p.m., Monday to Friday, at cos ϕ = 0.78; at night and on weekends, 25 % of the load at cos ϕ = 0.70.",
       "Coloured needle: it rises during each 15-minute period; at the end of the period it shows the period's average power, then returns to zero [1].",
       "Red bead needle: pushed by the coloured needle, it stays at the highest value of the month [2].",
-      "kWh register (drum counter): its eight wheels total the active energy from month to month, up to 99,999,999 kWh; the right-hand wheel turns continuously. The energy of the month is the difference between two readings; the invoice also includes this energy [3].",
+      "kWh register (drum counter): its eight wheels total the active energy from month to month, up to 99,999,999 kWh; it advances one whole kWh at a time. The energy of the month is the difference between two readings; the invoice also includes this energy [3].",
       "Meter reading: at the end of the month, the beads and the kWh register are read, then the beads are reset; the kWh register keeps turning. Start after the end of the month begins a new month."
     ],
     refsT: "References",
     refs: [
-      ["Schneider Electric. PM3200 User Manual, \"Demand calculation methods\": demand is the energy accumulated during a period divided by the length of the period.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
-      ["US Patent 1,608,278 (C. I. Hall, General Electric, 1926), Demand meter: improvement of the Merz-type maximum indicator (US Patent 722,030, C. H. Merz, 1903), whose needle, held by friction, is pushed by a dog reset at each interval.", "https://patents.google.com/patent/US1608278"],
-      ["Hydro-Québec. Electricity Rates effective April 1, 2026 (official publications page), sec. 4.2 (Rate M): demand charge of $18.242/kW; energy at 6.292¢/kWh for the first 210,000 kWh and 4.666¢/kWh for the rest.", "https://pannes.hydroquebec.com/documents-data/official-publications/electricity-rates-conditions-electricity-service.html"],
-      ["Science Museum Group. Landis and Gyr \"Trivector\" three-phase industrial supply metering unit, 1981 (kWh, kVAh and kvarh registers, and cumulative maximum demand in kVA).", "https://collection.sciencemuseumgroup.org.uk/search/object_type/metering-unit"],
-      ["Measurement Canada. Notice of Approval AE-0621, electronic polyphase energy and demand meter.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"],
+      ["Schneider Electric. PM3200 User Manual, \"Demand calculation methods\": demand is the energy accumulated during a period divided by the length of the period; calculation over fixed or sliding blocks.", "https://productinfo.se.com/pm3200/pm3200-user-manual/PM3200%20User%20Manual/English/BM_PM3200SeriesUserManual_0000831598.ditamap/$/C_DemandCalculationMethods_0000831794"],
+      ["US Patent 1,608,278 (C. I. Hall, General Electric, 1926), Demand meter: improvement of the Merz-type maximum indicator (US Patent 722,030, C. H. Merz, 1903), whose needle, held by friction, is pushed by a pusher reset at each interval.", "https://patents.google.com/patent/US1608278"],
+      ["Hydro-Québec. 2026 Electricity Rates, effective April 1, 2026, sec. 4.2 (Rate M): demand charge of $18.242/kW; energy at 6.292¢/kWh for the first 210,000 kWh and 4.666¢/kWh for the rest.", "https://www.hydroquebec.com/data/documents-donnees/pdf/electricity-rates.pdf"],
+      ["Science Museum Group. Landis and Gyr \"Trivector\" three-phase industrial supply metering unit, 1981 (kWh, kVAh and kvarh registers, and cumulative maximum demand in kVA).", "https://collection.sciencemuseumgroup.org.uk/objects/co37474/landis-and-gyr-trivector-three-phase-industrial-supply-metering-unit"],
+      ["Measurement Canada. Notice of Approval AE-0621 (Rev. 6), electronic polyphase energy/demand meter (time of use), Schlumberger Vectron series: energy in kWh, kVAh and kvarh, and demand in kW, kVA and kvar.", "https://ic.gc.ca/pics/lm/electric/ae/0621r6.pdf"],
       ["US Patent 722,030 (C. H. Merz, Westminster, London, 1903), Apparatus for measuring and indicating electricity-supply.", "https://patents.google.com/patent/US722030"]
     ],
-    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retired), M.Sc. (INRS Énergie) — All rights reserved. No reproduction without the author's written permission.<br>Toronto, November 27, 2026"
+    foot: "© 2026 Arnaldo S. Attallah, P.Eng. (retired), M.Sc. (INRS Énergie) — All rights reserved. No reproduction without the author's written permission.<br>Toronto, November 28, 2026"
   }
 };
 const L = T[LANG], LOC = LANG === "fr" ? "fr-CA" : "en-CA";
